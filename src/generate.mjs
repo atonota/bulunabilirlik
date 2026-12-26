@@ -1,13 +1,14 @@
 // Writes every machine file from the built pages after the build. The built pages are the one source
 // of truth: what a crawler sees in dist is what the sitemap, llms.txt and the Markdown twins say.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { normalizeConfig } from './config.mjs';
 import { robotsTxt, aiTxt } from './crawlers.mjs';
-import { readPage, toMarkdown, twinMarkdown, twinPath, twinUrl } from './html.mjs';
+import { readPage, toMarkdown, twinFile, twinMarkdown, twinUrl } from './html.mjs';
 
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const LASTMOD = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+// W3C Datetime, as sitemaps use it: a date, or a date and time with T and a time zone.
+export const LASTMOD = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/;
 
 /** Files this package owns. A site that still writes one of them gets a clear build error. */
 export function ownedFiles(config) {
@@ -77,7 +78,7 @@ export function llmsTxt(pages, config) {
   for (const d of config.llms.details) lines.push(oneLine(d), '');
   if (ordered.length) {
     const folder = ordered.some((p) => p.url.endsWith('/')) ? ' Addresses that end in / take index.html.md.' : '';
-    lines.push(`Every page below also has a plain Markdown copy: add .md to its address (for example ${twinUrl(ordered[0].url, config)}).${folder}`, '');
+    lines.push(`Every page below also has a plain Markdown copy: add .md to its address (for example ${twinUrl(ordered[0].file, config)}).${folder}`, '');
   }
   const groups = [...config.locales.map((l) => ({ title: `${l.name} (${l.code})`, pages: ordered.filter((p) => localeOf(p, config) === l) })), { title: 'Other languages', pages: ordered.filter((p) => !localeOf(p, config)) }];
   for (const g of groups.filter((x) => x.pages.length)) {
@@ -97,7 +98,7 @@ export function llmsTxt(pages, config) {
 export function llmsFullTxt(pages, config) {
   const parts = [`# ${config.name}: full text`, '', `Every published page of ${config.siteRoot}, one section per page and language. Each section is the Markdown copy of the page.`, ''];
   for (const p of orderPages(pages, config)) {
-    parts.push('---', '', `URL: ${p.url}`, `Language: ${p.lang}`, `Markdown: ${twinUrl(p.url, config)}`, ...(p.lastmod ? [`Last change: ${p.lastmod}`] : []), '', toMarkdown(p.doc, p.url, { skip: config.markdown.skip }), '');
+    parts.push('---', '', `URL: ${p.url}`, `Language: ${p.lang}`, `Markdown: ${twinUrl(p.file, config)}`, ...(p.lastmod ? [`Last change: ${p.lastmod}`] : []), '', toMarkdown(p.doc, p.url, { skip: config.markdown.skip }), '');
   }
   return `${parts.join('\n')}\n`;
 }
@@ -116,40 +117,50 @@ export function machineFiles(pages, config) {
     '.well-known/tdmrep.json': tdmrepJson(),
   };
   if (config.indexnow) files[`${config.indexnow.key}.txt`] = config.indexnow.key;
-  for (const p of pages) files[twinPath(p.url, config)] = twinMarkdown(p, config);
+  for (const p of pages) files[twinFile(p.file)] = twinMarkdown(p, config);
   return files;
 }
 
 function expectedUrls(config, dist) {
   if (typeof config.expectedPages !== 'function') return [];
-  return config.expectedPages({ dist, config }).map((p) => (/^https?:\/\//.test(p) ? p : `${config.site}${p}`));
+  return config.expectedPages({ dist, config }).map((p) => new URL(p, `${config.site}/`).href);
+}
+
+/** A path inside dist, or an error: page data never writes outside the build. */
+function inside(dist, path) {
+  const full = resolve(dist, path);
+  if (!full.startsWith(resolve(dist) + sep)) throw new Error(`bulunabilirlik: ${path} would be written outside the build folder`);
+  return full;
 }
 
 /** Runs after the build: checks the pages, then writes every machine file into dist. */
 export function generate(dist, input) {
   const config = normalizeConfig(input);
-  const present = ownedFiles(config).filter((f) => existsSync(join(dist, f)));
-  if (present.length) throw new Error(`bulunabilirlik: ${present.join(', ')} already in the build. The site still writes its own copy: remove it, this package writes the file.`);
   const all = readPages(dist, config);
   const pages = all.filter((p) => p.listable);
-  const listed = new Set(pages.map((p) => p.url));
-  const missing = expectedUrls(config, dist).filter((u) => !listed.has(u));
+  const present = [...ownedFiles(config), ...pages.map((p) => twinFile(p.file))].filter((f) => existsSync(join(dist, f)));
+  if (present.length) throw new Error(`bulunabilirlik: ${present.join(', ')} already in the build. The site still writes its own copy: remove it, this package writes the file.`);
+  const byUrl = new Map(pages.map((p) => [p.url, p]));
+  const missing = expectedUrls(config, dist).filter((u) => !byUrl.has(u));
   if (missing.length) throw new Error(`bulunabilirlik: these pages are missing from the build or have no self-referencing canonical:\n- ${missing.join('\n- ')}`);
-  const noDate = pages.filter((p) => !LASTMOD.test(p.lastmod ?? '')).map((p) => p.url);
-  if (noDate.length) throw new Error(`bulunabilirlik: no modification date (for example <meta name="DCTERMS.modified">) on:\n- ${noDate.join('\n- ')}`);
+  const noDate = pages.filter((p) => !LASTMOD.test(p.lastmod ?? '')).map((p) => `${p.url}${p.lastmod ? ` (${p.lastmod} is not a W3C date)` : ''}`);
+  if (noDate.length) throw new Error(`bulunabilirlik: no modification date (for example <meta name="DCTERMS.modified" content="2026-12-20">) on:\n- ${noDate.join('\n- ')}`);
   const files = machineFiles(pages, config);
   for (const [path, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(dist, path)), { recursive: true });
-    writeFileSync(join(dist, path), content);
+    const full = inside(dist, path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, content);
   }
-  // Every HTML copy of a listed page points to its Markdown twin.
+  // Every HTML copy of a listed page points to its Markdown twin, inside the real <head>.
   for (const page of all) {
-    const target = page.canonicals.length === 1 && listed.has(page.canonicals[0]) ? page.canonicals[0] : null;
-    if (!target || page.redirect) continue;
+    const target = page.canonicals.length === 1 ? byUrl.get(page.canonicals[0]) : null;
+    if (!target || page.redirect || page.markdownLink) continue;
     const file = join(dist, page.file);
     const html = readFileSync(file, 'utf8');
-    if (/type="text\/markdown"/.test(html)) continue;
-    writeFileSync(file, html.replace(/<\/head>/i, `<link rel="alternate" type="text/markdown" href="${twinUrl(target, config)}">\n</head>`));
+    const link = `<link rel="alternate" type="text/markdown" href="${twinUrl(target.file, config)}">\n`;
+    const at = page.headEnd ?? html.search(/<\/head>/i);
+    if (at < 0) continue;
+    writeFileSync(file, html.slice(0, at) + link + html.slice(at));
   }
   return { pages, files: Object.keys(files), config };
 }

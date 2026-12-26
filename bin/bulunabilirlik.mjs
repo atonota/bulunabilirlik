@@ -41,10 +41,24 @@ if (!existsSync(configFile)) {
   console.error(`The config file ${configFile} does not exist.`);
   process.exit(2);
 }
-const config = (await import(pathToFileURL(configFile).href)).default;
+// A broken config or a missing build is a usage error (exit 2), not a finding (exit 1).
+let config;
+try {
+  config = (await import(pathToFileURL(configFile).href)).default;
+  if (!config || typeof config !== 'object') throw new Error(`${configFile} has no default export with the settings`);
+} catch (error) {
+  console.error(`bulunabilirlik: ${error.message}`);
+  process.exit(2);
+}
 
 if (command === 'check') {
-  const result = check(resolve(args.values.dist), config);
+  let result;
+  try {
+    result = check(resolve(args.values.dist), config);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
   if (args.values.json) console.log(JSON.stringify(result, null, 2));
   else if (!result.failures.length) console.log(`bulunabilirlik: ${result.checks.length} checks passed on ${result.pages} pages.`);
   else {

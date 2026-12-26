@@ -5,6 +5,9 @@ import { normalizeConfig } from './config.mjs';
 export { isValidKey } from './indexnow-key.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const TIMEOUT = 30_000;
+// GitHub Pages caches files for about ten minutes: a fresh query asks for the new deploy.
+const fresh = (url) => `${url}?fresh=${Date.now()}`;
 
 export async function submitIndexNow(input, { fetch = globalThis.fetch, log = console.log, dryRun = false, retries = 12, wait = 10_000 } = {}) {
   const config = normalizeConfig(input);
@@ -20,7 +23,8 @@ export async function submitIndexNow(input, { fetch = globalThis.fetch, log = co
   let urlList = [];
   if (!dryRun) {
     for (let attempt = 1; ; attempt++) {
-      const res = await fetch(keyLocation, { cache: 'no-store' });
+      // A network error counts like a missing file: wait and try again.
+      const res = await fetch(fresh(keyLocation), { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) }).catch((error) => ({ ok: false, status: error.name }));
       const body = res.ok ? (await res.text()).trim() : '';
       if (body === key) break;
       if (attempt >= retries) throw new Error(`IndexNow: the live key file ${keyLocation} does not hold the key (HTTP ${res.status}). Is the deploy finished?`);
@@ -28,7 +32,7 @@ export async function submitIndexNow(input, { fetch = globalThis.fetch, log = co
       await sleep(wait);
     }
   }
-  const sitemap = await fetch(sitemapUrl, { cache: 'no-store' });
+  const sitemap = await fetch(fresh(sitemapUrl), { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
   if (!sitemap.ok) throw new Error(`IndexNow: ${sitemapUrl} answered HTTP ${sitemap.status}`);
   urlList = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&')).slice(0, 10_000);
   if (!urlList.length) throw new Error(`IndexNow: ${sitemapUrl} lists no addresses`);
@@ -38,6 +42,7 @@ export async function submitIndexNow(input, { fetch = globalThis.fetch, log = co
   }
   const res = await fetch(endpoint, {
     method: 'POST',
+    signal: AbortSignal.timeout(TIMEOUT),
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host: new URL(root).host, key, keyLocation, urlList }),
   });

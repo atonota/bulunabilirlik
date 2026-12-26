@@ -6,7 +6,7 @@ import { isPrice } from './jsonld.mjs';
 const isAbsolute = (url) => typeof url === 'string' && /^https?:\/\/[^\s/]+/.test(url);
 const DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 const list = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
-const types = (node) => list(node['@type']);
+const types = (node) => list(node['@type']).map((t) => String(t).replace(/^https?:\/\/schema\.org\//, ''));
 const isRef = (node) => node && typeof node === 'object' && Object.keys(node).length === 1 && typeof node['@id'] === 'string';
 
 const REQUIRED = {
@@ -23,7 +23,7 @@ const REQUIRED = {
   BlogPosting: ['headline'],
   NewsArticle: ['headline'],
   HowTo: ['name', 'step'],
-  Offer: ['price', 'priceCurrency'],
+  Offer: [],
   Question: ['name', 'acceptedAnswer'],
   Answer: ['text'],
   ListItem: ['position'],
@@ -45,6 +45,10 @@ function checkNode(node, path, errors) {
     }
   }
   if (t.includes('Offer')) {
+    // The price may sit in the offer or in its priceSpecification.
+    const spec = list(node.priceSpecification)[0] ?? {};
+    if (node.price === undefined && spec.price === undefined) errors.push(`${path}: Offer needs price`);
+    if (node.priceCurrency === undefined && spec.priceCurrency === undefined) errors.push(`${path}: Offer needs priceCurrency`);
     if (node.price !== undefined && !isPrice(typeof node.price === 'number' ? node.price : String(node.price))) errors.push(`${path}: Offer price must be a real number, not ${JSON.stringify(node.price)}`);
     if (node.priceCurrency !== undefined && !/^[A-Z]{3}$/.test(node.priceCurrency)) errors.push(`${path}: Offer priceCurrency must be an ISO 4217 code`);
   }
@@ -74,9 +78,8 @@ function checkNode(node, path, errors) {
   for (const [key, value] of Object.entries(node)) {
     if (key.startsWith('@')) continue;
     list(value).forEach((v, i) => {
-      if (v && typeof v === 'object' && !Array.isArray(v)) {
-        if (key === 'step' && typeof v === 'object' && !v['@type']) return;
-        if (v['@value'] !== undefined) return;
+      // Nested values need no @type (an address, a { "@id", "url" } pair, a @list): only typed ones are checked.
+      if (v && typeof v === 'object' && !Array.isArray(v) && v['@type'] !== undefined) {
         checkNode(v, `${path}.${key}${Array.isArray(value) ? `[${i}]` : ''}`, errors);
       }
     });
@@ -94,8 +97,8 @@ export function validateJsonLd(data) {
       errors.push(`${where}: a JSON-LD document must be an object`);
       return;
     }
-    const context = typeof doc['@context'] === 'string' ? doc['@context'] : doc['@context']?.['@vocab'];
-    if (!/^https?:\/\/schema\.org\/?$/.test(context ?? '')) errors.push(`${where}: @context must be https://schema.org`);
+    const contexts = list(doc['@context']).map((c) => (typeof c === 'string' ? c : c?.['@vocab']));
+    if (!contexts.some((c) => /^https?:\/\/schema\.org\/?$/.test(c ?? ''))) errors.push(`${where}: @context must be https://schema.org`);
     const nodes = Array.isArray(doc['@graph']) ? doc['@graph'] : [doc];
     nodes.forEach((node, i) => checkNode(node, Array.isArray(doc['@graph']) ? `${where}.@graph[${i}]` : where, errors));
   });

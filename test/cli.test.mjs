@@ -11,7 +11,8 @@ import { baseConfig, makeDist, read, remove, write } from './fixture.mjs';
 const BIN = fileURLToPath(new URL('../bin/bulunabilirlik.mjs', import.meta.url));
 
 function withConfig(dist) {
-  const file = join(dist, '..', `${dist.split('/').pop()}.config.mjs`);
+  // Inside the build folder, so remove(dist) deletes it too. The check reads no .mjs file.
+  const file = join(dist, 'test.config.mjs');
   writeFileSync(file, `export default ${JSON.stringify(baseConfig())};\n`);
   return file;
 }

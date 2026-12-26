@@ -10,7 +10,7 @@ function fakeFetch(answers) {
   const calls = [];
   const fn = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    const answer = answers[String(url)];
+    const answer = answers[String(url).split('?')[0]];
     const value = typeof answer === 'function' ? answer(calls.length) : answer;
     if (!value) return new Response('not found', { status: 404 });
     return new Response(value.body ?? '', { status: value.status ?? 200 });
@@ -37,6 +37,7 @@ test('IndexNow sends the live sitemap addresses with the key and its location', 
   const result = await submitIndexNow(baseConfig(), { fetch, log: () => {} });
   assert.equal(result.status, 202);
   assert.equal(result.count, 2);
+  assert.ok(fetch.calls.filter((c) => !c.init.method).every((c) => /\?fresh=\d+$/.test(c.url)), 'live files are read past the cache');
   const post = fetch.calls.find((c) => c.init.method === 'POST');
   assert.equal(post.url, 'https://api.indexnow.org/indexnow');
   assert.deepEqual(JSON.parse(post.init.body), { host: 'example.org', key: 'a1b2c3d4e5f6a7b8', keyLocation: 'https://example.org/a1b2c3d4e5f6a7b8.txt', urlList: ['https://example.org/de', 'https://example.org/en'] });

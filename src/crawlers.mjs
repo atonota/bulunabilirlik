@@ -64,7 +64,8 @@ export function parseRobots(text) {
         current = { agents: [], rules: [] };
         groups.push(current);
       }
-      current.agents.push(value.toLowerCase());
+      // Only the product token counts, like the major parsers: "GPTBot/1.1" names GPTBot.
+      current.agents.push(value.startsWith('*') ? '*' : (/^[A-Za-z0-9_-]+/.exec(value)?.[0] ?? value).toLowerCase());
       lastWasAgent = true;
       continue;
     }
@@ -91,6 +92,9 @@ export function groupsFor(groups, userAgent) {
 
 export const rulesFor = (groups, userAgent) => groupsFor(groups, userAgent).flatMap((g) => g.rules);
 
+/** RFC 9309, 2.2.2: paths compare in percent-encoded form, escapes in upper case. */
+const normPath = (p) => p.replace(/[^\x00-\x7F]/gu, (c) => encodeURIComponent(c)).replace(/%[0-9a-f]{2}/gi, (m) => m.toUpperCase());
+
 function ruleRegex(path) {
   const anchored = path.endsWith('$');
   const body = (anchored ? path.slice(0, -1) : path)
@@ -105,7 +109,7 @@ export function isAllowed(groups, userAgent, path) {
   let best = null;
   for (const rule of rulesFor(groups, userAgent)) {
     if (rule.path === '') continue;
-    if (!ruleRegex(rule.path).test(path)) continue;
+    if (!ruleRegex(normPath(rule.path)).test(normPath(path))) continue;
     const length = rule.path.length;
     if (!best || length > best.length || (length === best.length && rule.allow)) best = { length, allow: rule.allow };
   }

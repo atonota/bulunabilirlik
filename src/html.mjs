@@ -30,6 +30,7 @@ export function matches(node, selector) {
   if (!isElement(node)) return false;
   return selector.split(',').some((part) => {
     const s = part.trim();
+    if (/[\s>+~:]/.test(s.replace(/\[[^\]]*\]/g, ''))) throw new Error(`bulunabilirlik: the selector "${s}" is not supported. Use one element: tag, #id, .class or [attribute]`);
     const tag = /^[a-z][a-z0-9-]*/i.exec(s)?.[0];
     if (tag && node.tagName !== tag.toLowerCase()) return false;
     for (const [, id] of s.matchAll(/#([\w-]+)/g)) if (attr(node, 'id') !== id) return false;
@@ -70,20 +71,33 @@ function textOf(node, extraSkip = []) {
 
 const countWords = (text) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
+/** A build path as an address path: "%", "?" and "#" are escaped first, the URL parser does the rest. */
+const encodePath = (path) => path.replace(/%/g, '%25').replace(/\?/g, '%3F').replace(/#/g, '%23');
+const root = ({ site, base }) => `${site}${base}/`;
+
 /** The address a static host serves for a built file: X.html as X, folder/index.html as folder/. */
-export function addressOf(file, { site, base }) {
+export function addressOf(file, config) {
   const rel = file.split('\\').join('/');
   const path = rel === 'index.html' ? '' : rel.endsWith('/index.html') ? rel.slice(0, -'index.html'.length) : rel.replace(/\.html$/, '');
-  return `${site}${base}/${path}`;
+  return new URL(encodePath(path), root(config)).href;
 }
 
-/** Where the Markdown twin of an address lives in the build (llms.txt convention). */
-export function twinPath(url, { site, base }) {
-  const path = decodeURIComponent(url.slice(`${site}${base}/`.length));
+/** The Markdown twin of a built file (llms.txt convention): X.html gives X.md, index.html gives index.html.md. */
+export const twinFile = (file) => (file === 'index.html' || file.endsWith('/index.html') ? `${file}.md` : file.replace(/\.html$/, '.md'));
+
+/** Where the Markdown twin of an address lives in the build. */
+export function twinPath(url, config) {
+  let path = url.slice(root(config).length);
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // A lone "%" stays as it is.
+  }
   return path === '' || path.endsWith('/') ? `${path}index.html.md` : `${path}.md`;
 }
 
-export const twinUrl = (url, config) => `${config.site}${config.base}/${twinPath(url, config).split('/').map(encodeURIComponent).join('/')}`;
+/** The public address of the Markdown twin of a built file. */
+export const twinUrl = (file, config) => new URL(encodePath(twinFile(file)), root(config)).href;
 
 function absolute(href, pageUrl) {
   try {
@@ -112,7 +126,8 @@ function inline(node, ctx) {
       const href = attr(node, 'href');
       if (!text) return '';
       if (!href || href.startsWith('#') || /^javascript:/i.test(href)) return text;
-      return `[${text}](${absolute(href, ctx.url)})`;
+      const target = absolute(href, ctx.url);
+      return `[${text}](${/[()\s<>]/.test(target) ? `<${target}>` : target})`;
     }
     case 'strong':
     case 'b': {
@@ -226,7 +241,8 @@ function block(node, ctx) {
       return definitionList(node, ctx);
     case 'pre': {
       const t = children(node).map((c) => textOf(c, ctx.skip)).join('').replace(/^\n+|\s+$/g, '');
-      return t ? [`\`\`\`\n${t}\n\`\`\``] : [];
+      const fence = '`'.repeat(Math.max(3, ...[...t.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+      return t ? [`${fence}\n${t}\n${fence}`] : [];
     }
     case 'blockquote':
       return blocks(node, ctx).map((b) => b.split('\n').map((l) => `> ${l}`).join('\n'));
@@ -264,13 +280,15 @@ export function readPage(html, file, input) {
   const head = find(doc, (n) => n.tagName === 'head') ?? doc;
   const metas = findAll(head, (n) => n.tagName === 'meta');
   const links = findAll(head, (n) => n.tagName === 'link');
+  // Meta names compare without case, as HTML says. Every robots tag counts.
+  const named = (key) => metas.filter((m) => (attr(m, 'name') ?? '').toLowerCase() === key.toLowerCase() || attr(m, 'property') === key);
   const meta = (key) => {
-    const tag = metas.find((m) => attr(m, 'name') === key || attr(m, 'property') === key);
+    const tag = named(key)[0];
     return tag ? attr(tag, 'content') : undefined;
   };
   const rels = (n) => (attr(n, 'rel') ?? '').toLowerCase().split(/\s+/);
   const url = addressOf(file, config);
-  const robots = (meta('robots') ?? '').toLowerCase();
+  const robots = named('robots').map((m) => attr(m, 'content') ?? '').join(', ').toLowerCase();
   const botMetas = metas.filter((m) => BOT_NAMES.has((attr(m, 'name') ?? '').toLowerCase())).map((m) => ({ name: attr(m, 'name'), content: attr(m, 'content') ?? '' }));
   const canonicals = links.filter((l) => rels(l).includes('canonical')).map((l) => attr(l, 'href') ?? '');
   const alternates = links.filter((l) => rels(l).includes('alternate') && attr(l, 'hreflang')).map((l) => ({ hreflang: attr(l, 'hreflang'), href: attr(l, 'href') ?? '' }));
@@ -306,7 +324,8 @@ export function readPage(html, file, input) {
       consent = { found: true, named, afterMain };
     }
   }
-  const trimmed = html.trim();
+  // A full document: a doctype and a closing </html>, comments around them allowed.
+  const trimmed = html.trim().replace(/^(<!--[\s\S]*?-->\s*)+/, '').replace(/(\s*<!--[\s\S]*?-->)+$/, '');
   const complete = /^<!doctype html>/i.test(trimmed) && /<\/html>$/i.test(trimmed);
   const redirect = metas.some((m) => (attr(m, 'http-equiv') ?? '').toLowerCase() === 'refresh');
   const noindex = /\b(noindex|none)\b/.test(robots);
@@ -328,6 +347,8 @@ export function readPage(html, file, input) {
     lastmod,
     image: image ? absolute(image, url) : undefined,
     tdmMeta: meta('tdm-reservation'),
+    markdownLink: links.some((l) => rels(l).includes('alternate') && (attr(l, 'type') ?? '').toLowerCase() === 'text/markdown'),
+    headEnd: head.sourceCodeLocation?.endTag?.startOffset,
     jsonld,
     hasMain: Boolean(main),
     mainHidden,
