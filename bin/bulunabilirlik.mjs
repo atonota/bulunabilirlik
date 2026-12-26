@@ -56,12 +56,13 @@ if (command === 'check') {
     }
     console.error(lines.join('\n'));
   }
-  process.exit(result.failures.length ? 1 : 0);
-}
-
-try {
-  await submitIndexNow(config, { dryRun: args.values['dry-run'] });
-} catch (error) {
-  console.error(error.message);
-  process.exit(1);
+  // exitCode, not exit(): a long report written to a pipe must be flushed before Node ends.
+  process.exitCode = result.failures.length ? 1 : 0;
+} else {
+  try {
+    await submitIndexNow(config, { dryRun: args.values['dry-run'] });
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

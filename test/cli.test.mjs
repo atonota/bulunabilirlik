@@ -65,3 +65,18 @@ test('the Astro integration checks site and base against the Astro config', () =
   assert.throws(() => integration.hooks['astro:config:done']({ config: { site: 'https://other.org', base: '/' } }), /site/);
   integration.hooks['astro:config:done']({ config: { site: 'https://example.org', base: '/' } });
 });
+
+test('the JSON report reaches a pipe in full, even when it is long', () => {
+  const dist = makeDist();
+  try {
+    generate(dist, baseConfig());
+    const config = withConfig(dist);
+    for (let i = 0; i < 800; i++) write(dist, `de/kopie-${i}.html`, read(dist, 'de.html').replace(/<link rel="canonical"[^>]*>/, ''));
+    const run = spawnSync(process.execPath, [BIN, 'check', '--dist', dist, '--config', config, '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(run.status, 1);
+    assert.ok(run.stdout.length > 65536, `the report is long (${run.stdout.length} bytes)`);
+    assert.equal(JSON.parse(run.stdout).failures.filter((f) => f.check === 'canonical').length, 800);
+  } finally {
+    remove(dist);
+  }
+});

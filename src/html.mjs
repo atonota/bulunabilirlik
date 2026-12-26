@@ -5,7 +5,7 @@ import { ALL_CRAWLERS } from './crawlers.mjs';
 import { normalizeConfig } from './config.mjs';
 
 const BLOCK = new Set(['address', 'article', 'aside', 'blockquote', 'caption', 'details', 'dd', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'legend', 'li', 'main', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul']);
-const SKIP_TAGS = new Set(['script', 'style', 'template', 'noscript', 'svg', 'math', 'button', 'select', 'option', 'textarea', 'input', 'nav', 'iframe', 'object', 'canvas', 'dialog', 'head']);
+const SKIP_TAGS = new Set(['script', 'style', 'template', 'noscript', 'svg', 'math', 'button', 'select', 'option', 'textarea', 'input', 'iframe', 'object', 'canvas', 'dialog', 'head']);
 const BOT_NAMES = new Set(ALL_CRAWLERS.map((b) => b.toLowerCase()));
 
 export const attr = (node, name) => node.attrs?.find((a) => a.name === name)?.value;
