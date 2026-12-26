@@ -23,7 +23,7 @@ const failed = (result, name) => result.failures.filter((f) => f.check === name)
 test('a correct site passes every check', () => {
   const result = run();
   assert.deepEqual(result.failures, []);
-  assert.deepEqual(result.checks, ['crawlers', 'training-reservation', 'content', 'consent', 'jsonld', 'hreflang', 'canonical', 'sitemap', 'llms']);
+  assert.deepEqual(result.checks, ['crawlers', 'training-reservation', 'ai-preferences', 'content', 'consent', 'jsonld', 'hreflang', 'canonical', 'sitemap', 'llms']);
   assert.equal(result.pages, 4);
 });
 

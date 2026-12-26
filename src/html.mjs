@@ -290,6 +290,8 @@ export function readPage(html, file, input) {
   const url = addressOf(file, config);
   const robots = named('robots').map((m) => attr(m, 'content') ?? '').join(', ').toLowerCase();
   const botMetas = metas.filter((m) => BOT_NAMES.has((attr(m, 'name') ?? '').toLowerCase())).map((m) => ({ name: attr(m, 'name'), content: attr(m, 'content') ?? '' }));
+  // Every robots-style tag (robots and each named crawler): directives such as noarchive or ai-training.
+  const directives = metas.filter((m) => { const n = (attr(m, 'name') ?? '').toLowerCase(); return n === 'robots' || BOT_NAMES.has(n); }).map((m) => ({ name: attr(m, 'name'), content: (attr(m, 'content') ?? '').toLowerCase() }));
   const canonicals = links.filter((l) => rels(l).includes('canonical')).map((l) => attr(l, 'href') ?? '');
   const alternates = links.filter((l) => rels(l).includes('alternate') && attr(l, 'hreflang')).map((l) => ({ hreflang: attr(l, 'hreflang'), href: attr(l, 'href') ?? '' }));
   const htmlEl = find(doc, (n) => n.tagName === 'html');
@@ -338,6 +340,9 @@ export function readPage(html, file, input) {
     redirect,
     robots,
     botMetas,
+    directives,
+    aiTraining: directives.some((d) => d.name.toLowerCase() === 'bingbot' && /\bai-training\s*:\s*allow\b/.test(d.content)),
+    aiGrounding: directives.some((d) => d.name.toLowerCase() === 'bingbot' && /\bai-grounding\s*:\s*allow\b/.test(d.content)),
     noindex,
     canonicals,
     alternates,

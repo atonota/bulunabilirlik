@@ -20,6 +20,10 @@ Paket her şeyi derlenmiş sayfalardan üretir. Tek kaynak sayfaların kendisidi
 - Her sayfanın düz Markdown kopyası vardır. Kopya, sayfanın adresine `.md` eklenerek açılır. Sayfa bu kopyaya `<link rel="alternate" type="text/markdown">` ile bağlanır.
 - `sitemap.xml` ve `sitemap.txt` dosyaları vardır. Her adres son değişiklik tarihini taşır. Her adres dil kopyalarını ve `x-default` bağlantısını da taşır.
 - `.well-known/tdmrep.json` dosyası metin ve veri madenciliğine izin verir (`tdm-reservation: 0`).
+- `robots.txt` yapay zekâ eğitimine açıkça izin verir. Dosyada iki işaret vardır:
+  - IETF taslağının satırı: `Content-Usage: train-ai=y`. Taslağın adı `draft-ietf-aipref-attach-05` olur.
+  - Bing'in ortak eğitim işareti: `User-Agent: __usage_ai-training` ve `Allow: /`.
+- Her sayfa iki Microsoft etiketi taşır: `<meta name="Bingbot" content="ai-training:allow">` ve `<meta name="Bingbot" content="ai-grounding:allow">`. Bing bu etiketleri 1 Şubat 2027 Pazartesi gününden sonra okur.
 - IndexNow anahtar dosyası vardır. IndexNow, değişen adresleri arama motorlarına hemen bildiren bir yöntemdir.
 
 Paket şu yardımcıları da verir:
@@ -97,11 +101,12 @@ Denetim şu durumlarda 1 koduyla çıkar:
 
 1. Bir yapay zekâ botu ya da arama botu engellidir.
 2. Bir yerde model eğitimi yasağı yazılıdır. Denetim İngilizce, Almanca, Türkçe ve Rusça cümleleri tanır.
-3. Bir sayfa JavaScript olmadan gerçek içerik göstermez.
-4. JSON-LD geçersizdir.
-5. `hreflang` bağlantıları karşılıklı değildir.
-6. `canonical` bağlantısı ya da site haritası kaydı eksiktir.
-7. `llms.txt`, `llms-full.txt` ya da bir Markdown kopyası eskidir.
+3. Bir sayfa `noarchive`, `nocache`, `ai-training:disallow`, `ai-grounding:disallow` ya da `ai-grounding:disallowextended` taşır. Açık izin işaretlerinden biri eksikse denetim yine düşer.
+4. Bir sayfa JavaScript olmadan gerçek içerik göstermez.
+5. JSON-LD geçersizdir.
+6. `hreflang` bağlantıları karşılıklı değildir.
+7. `canonical` bağlantısı ya da site haritası kaydı eksiktir.
+8. `llms.txt`, `llms-full.txt` ya da bir Markdown kopyası eskidir.
 
 Çerez bandı ana içerikten önce gelirse denetim yine düşer.
 

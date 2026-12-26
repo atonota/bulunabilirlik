@@ -32,5 +32,5 @@ export { submitIndexNow } from './indexnow.mjs';
 export * from './jsonld.mjs';
 export * from './head.mjs';
 export { validateJsonLd } from './validate-jsonld.mjs';
-export { ALL_CRAWLERS, AI_CRAWLERS, AI_SEARCH_CRAWLERS, AI_TRAINING_CRAWLERS, SEARCH_CRAWLERS, robotsTxt, aiTxt, parseRobots, isAllowed } from './crawlers.mjs';
+export { ALL_CRAWLERS, AI_CRAWLERS, AI_SEARCH_CRAWLERS, AI_TRAINING_CRAWLERS, SEARCH_CRAWLERS, robotsTxt, aiTxt, parseRobots, isAllowed, AI_TRAINING_TOKEN, AI_PAGE_TAGS } from './crawlers.mjs';
 export { findReservations } from './reservation.mjs';

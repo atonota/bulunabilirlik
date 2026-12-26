@@ -4,14 +4,14 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { normalizeConfig } from './config.mjs';
-import { ALL_CRAWLERS, parseRobots, isAllowed, groupsFor } from './crawlers.mjs';
+import { AI_TRAINING_TOKEN, ALL_CRAWLERS, parseRobots, isAllowed, groupsFor } from './crawlers.mjs';
 import { allText, twinFile, twinUrl } from './html.mjs';
 import { isHreflang } from './head.mjs';
 import { LASTMOD, machineFiles, ownedFiles, readPages } from './generate.mjs';
 import { findReservations } from './reservation.mjs';
 import { validateJsonLd } from './validate-jsonld.mjs';
 
-export const CHECKS = ['crawlers', 'training-reservation', 'content', 'consent', 'jsonld', 'hreflang', 'canonical', 'sitemap', 'llms'];
+export const CHECKS = ['crawlers', 'training-reservation', 'ai-preferences', 'content', 'consent', 'jsonld', 'hreflang', 'canonical', 'sitemap', 'llms'];
 const TEXT_FILES = /\.(txt|md|json|xml|webmanifest|html)$/;
 const read = (dist, file) => (existsSync(join(dist, file)) ? readFileSync(join(dist, file), 'utf8') : null);
 const pathOf = (url) => new URL(url).pathname;
@@ -86,6 +86,35 @@ function checkReservation(ctx) {
     const hits = findReservations(text, { allow: config.reservation.allow });
     if (hits.length) fail(file, `AI-training reservation wording (${hits[0].rule}): "${hits[0].sentence}"${hits.length > 1 ? ` and ${plural(hits.length - 1, 'more sentence')}` : ''}`);
   }
+}
+
+// Microsoft reads these from 1 February 2027; after 1 March 2027 noarchive and nocache are no longer
+// training or grounding preferences. Every signal must say allow, explicitly.
+const RESTRICTS = /\bnoarchive\b|\bnocache\b|\bai-training\s*:\s*disallow\b|\bai-grounding\s*:\s*disallow(extended)?\b/i;
+
+function checkAiPreferences(ctx) {
+  const { dist, all, pages, fail } = ctx;
+  const robots = read(dist, 'robots.txt');
+  if (robots !== null) {
+    const groups = parseRobots(robots);
+    const star = groups.filter((g) => g.agents.includes('*'));
+    if (!star.some((g) => g.usage.some((u) => /(^|[\s,])train-ai=y\b/.test(u)))) fail('robots.txt', 'robots.txt has no "Content-Usage: train-ai=y" line in the User-agent: * group (IETF AI Preferences)');
+    for (const g of groups) for (const u of g.usage) if (/(^|[\s,])train-ai=n\b/.test(u)) fail('robots.txt', `"Content-Usage: ${u}" refuses AI training`);
+    const token = groups.filter((g) => g.agents.includes(AI_TRAINING_TOKEN));
+    if (!token.length || !token.some((g) => g.rules.some((r) => r.allow && r.path === '/'))) fail('robots.txt', `robots.txt has no "User-Agent: ${AI_TRAINING_TOKEN}" group with "Allow: /" (shared AI Training preference)`);
+    const blocked = ['/', ...pages.map((p) => pathOf(p.url))].find((p) => token.some((g) => !isAllowed([g], AI_TRAINING_TOKEN, p)));
+    if (token.length && blocked) fail('robots.txt', `the ${AI_TRAINING_TOKEN} group refuses AI training for ${blocked}`);
+  }
+  for (const page of all) {
+    if (!page.complete || page.redirect) continue;
+    for (const d of page.directives) if (RESTRICTS.test(d.content)) fail(page.file, `<meta name="${d.name}" content="${d.content}"> restricts AI training or grounding`);
+  }
+  for (const page of pages) {
+    if (!page.aiTraining) fail(page.file, 'the page has no <meta name="Bingbot" content="ai-training:allow">');
+    if (!page.aiGrounding) fail(page.file, 'the page has no <meta name="Bingbot" content="ai-grounding:allow">');
+  }
+  const headers = read(dist, '_headers');
+  if (headers && /x-robots-tag:[^\n]*(\bnoarchive\b|\bnocache\b|ai-training\s*:\s*disallow|ai-grounding\s*:\s*disallow)/i.test(headers)) fail('_headers', 'an X-Robots-Tag header restricts AI training or grounding');
 }
 
 function checkContent(ctx) {
@@ -231,7 +260,7 @@ function checkLlms(ctx) {
   }
 }
 
-const RUNNERS = { crawlers: checkCrawlers, 'training-reservation': checkReservation, content: checkContent, consent: checkConsent, jsonld: checkJsonLd, hreflang: checkHreflang, canonical: checkCanonical, sitemap: checkSitemap, llms: checkLlms };
+const RUNNERS = { crawlers: checkCrawlers, 'training-reservation': checkReservation, 'ai-preferences': checkAiPreferences, content: checkContent, consent: checkConsent, jsonld: checkJsonLd, hreflang: checkHreflang, canonical: checkCanonical, sitemap: checkSitemap, llms: checkLlms };
 
 /** Runs every check on a built site. Returns { checks, pages, failures }. */
 export function check(dist, input, { only = CHECKS } = {}) {

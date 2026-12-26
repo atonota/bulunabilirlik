@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { normalizeConfig } from './config.mjs';
-import { robotsTxt, aiTxt } from './crawlers.mjs';
+import { AI_PAGE_TAGS, robotsTxt, aiTxt } from './crawlers.mjs';
 import { readPage, toMarkdown, twinFile, twinMarkdown, twinUrl } from './html.mjs';
 
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -162,16 +162,22 @@ export function generate(dist, input) {
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, content);
   }
-  // Every HTML copy of a listed page points to its Markdown twin, inside the real <head>.
+  // Inside the real <head> of every page: the explicit Microsoft AI Training and AI Grounding allow
+  // tags, and for every HTML copy of a listed page a link to its Markdown twin.
   for (const page of all) {
+    if (!page.complete || page.redirect) continue;
     const target = page.canonicals.length === 1 ? byUrl.get(page.canonicals[0]) : null;
-    if (!target || page.redirect || page.markdownLink) continue;
+    const add = [
+      ...(page.aiTraining ? [] : [AI_PAGE_TAGS[0]]),
+      ...(page.aiGrounding ? [] : [AI_PAGE_TAGS[1]]),
+      ...(target && !page.markdownLink ? [`<link rel="alternate" type="text/markdown" href="${twinUrl(target.file, config)}">`] : []),
+    ];
+    if (!add.length) continue;
     const file = join(dist, page.file);
     const html = readFileSync(file, 'utf8');
-    const link = `<link rel="alternate" type="text/markdown" href="${twinUrl(target.file, config)}">\n`;
     const at = page.headEnd ?? html.search(/<\/head>/i);
     if (at < 0) continue;
-    writeFileSync(file, html.slice(0, at) + link + html.slice(at));
+    writeFileSync(file, html.slice(0, at) + add.map((t) => `${t}\n`).join('') + html.slice(at));
   }
   return { pages, files: Object.keys(files), config };
 }

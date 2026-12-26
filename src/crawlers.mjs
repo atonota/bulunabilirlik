@@ -14,6 +14,12 @@ export const AI_TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'anthropic-ai', 'Goo
 export const AI_CRAWLERS = [...AI_SEARCH_CRAWLERS, ...AI_TRAINING_CRAWLERS];
 export const ALL_CRAWLERS = [...SEARCH_CRAWLERS, ...AI_CRAWLERS];
 
+/** robots.txt token of the shared AI Training preference (Bing, built on the IETF AI Preferences work). */
+export const AI_TRAINING_TOKEN = '__usage_ai-training';
+
+/** Page-level Microsoft preferences, in the form the Bing Webmaster FAQ documents. */
+export const AI_PAGE_TAGS = ['<meta name="Bingbot" content="ai-training:allow">', '<meta name="Bingbot" content="ai-grounding:allow">'];
+
 /** robots.txt (RFC 9309): one group that allows everything, the content signals and the sitemaps. */
 export function robotsTxt({ siteRoot, cleanParams = [], sitemaps = ['sitemap.xml', 'sitemap.txt'] }) {
   return [
@@ -25,7 +31,13 @@ export function robotsTxt({ siteRoot, cleanParams = [], sitemaps = ['sitemap.xml
     'User-agent: *',
     'Allow: /',
     'Content-Signal: search=yes, ai-input=yes, ai-train=yes',
+    // IETF AI Preferences (draft-ietf-aipref-attach-05, vocabulary train-ai): training allowed.
+    'Content-Usage: train-ai=y',
     ...(cleanParams.length ? ['', '# Yandex: these query parameters never make a separate page.', `Clean-param: ${cleanParams.join('&')} /`] : []),
+    '',
+    '# Shared AI Training preference (Bing Webmaster FAQ "New AI Preferences"): training is allowed for the whole site.',
+    'User-Agent: __usage_ai-training',
+    'Allow: /',
     '',
     '# Every published page, with its language versions.',
     ...sitemaps.map((name) => `Sitemap: ${new URL(name, siteRoot).href}`),
@@ -64,7 +76,7 @@ export function parseRobots(text) {
     const value = m[2].trim();
     if (field === 'user-agent') {
       if (!lastWasAgent || !current) {
-        current = { agents: [], rules: [] };
+        current = { agents: [], rules: [], usage: [] };
         groups.push(current);
       }
       // Only the product token counts, like the major parsers: "GPTBot/1.1" names GPTBot.
@@ -75,6 +87,7 @@ export function parseRobots(text) {
     lastWasAgent = false;
     if (!current) continue;
     if (field === 'allow' || field === 'disallow') current.rules.push({ allow: field === 'allow', path: value });
+    if (field === 'content-usage') current.usage.push(value);
   }
   return groups;
 }

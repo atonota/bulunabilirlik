@@ -24,7 +24,7 @@ test('the check command exits 0 on a correct build and 1 with a readable list ot
     const config = withConfig(dist);
     const ok = spawnSync(process.execPath, [BIN, 'check', '--dist', dist, '--config', config], { encoding: 'utf8' });
     assert.equal(ok.status, 0, ok.stderr);
-    assert.match(ok.stdout, /9 checks passed on 4 pages/);
+    assert.match(ok.stdout, /10 checks passed on 4 pages/);
     write(dist, 'robots.txt', 'User-agent: ClaudeBot\nDisallow: /\n');
     const bad = spawnSync(process.execPath, [BIN, 'check', '--dist', dist, '--config', config], { encoding: 'utf8' });
     assert.equal(bad.status, 1);
