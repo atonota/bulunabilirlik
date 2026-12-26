@@ -371,7 +371,7 @@ export function allText(doc) {
   const parts = [];
   for (const n of walk(doc)) {
     if (n.nodeName === '#text' && !['script', 'style'].includes(n.parentNode?.tagName)) parts.push(n.value);
-    if (isElement(n) && n.tagName === 'meta' && /^(description|og:description|twitter:description|keywords|rights|copyright|dcterms\.rights)$/i.test(attr(n, 'name') ?? attr(n, 'property') ?? '')) parts.push(`. ${attr(n, 'content') ?? ''} .`);
+    if (isElement(n) && n.tagName === 'meta' && /^(description|og:description|twitter:description|keywords|rights|copyright|dc\.rights|dcterms\.rights|dc\.description|dcterms\.license)$/i.test(attr(n, 'name') ?? attr(n, 'property') ?? '')) parts.push(`. ${attr(n, 'content') ?? ''} .`);
     if (isElement(n) && ['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'dd', 'dt', 'div', 'section', 'footer'].includes(n.tagName)) parts.push(' . ');
   }
   return parts.join(' ').replace(/\s+/g, ' ');

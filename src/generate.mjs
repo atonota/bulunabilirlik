@@ -141,7 +141,13 @@ export function generate(dist, input) {
   const present = [...ownedFiles(config), ...pages.map((p) => twinFile(p.file))].filter((f) => existsSync(join(dist, f)));
   if (present.length) throw new Error(`bulunabilirlik: ${present.join(', ')} already in the build. The site still writes its own copy: remove it, this package writes the file.`);
   const byUrl = new Map(pages.map((p) => [p.url, p]));
-  const missing = expectedUrls(config, dist).filter((u) => !byUrl.has(u));
+  const expected = expectedUrls(config, dist);
+  const missing = expected.filter((u) => !byUrl.has(u));
+  if (config.strictPages && typeof config.expectedPages === 'function') {
+    const known = new Set(expected);
+    const extra = pages.filter((p) => !known.has(p.url)).map((p) => p.url);
+    if (extra.length) throw new Error(`bulunabilirlik: these listed pages are not expected (strictPages): give them noindex or add them to expectedPages:\n- ${extra.join('\n- ')}`);
+  }
   if (missing.length) throw new Error(`bulunabilirlik: these pages are missing from the build or have no self-referencing canonical:\n- ${missing.join('\n- ')}`);
   const noDate = pages.filter((p) => !LASTMOD.test(p.lastmod ?? '')).map((p) => `${p.url}${p.lastmod ? ` (${p.lastmod} is not a W3C date)` : ''}`);
   if (noDate.length) throw new Error(`bulunabilirlik: no modification date (for example <meta name="DCTERMS.modified" content="2026-12-20">) on:\n- ${noDate.join('\n- ')}`);

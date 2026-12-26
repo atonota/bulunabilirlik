@@ -165,3 +165,22 @@ test('robots: rule paths and page paths compare in percent-encoded form', () => 
   assert.equal(isAllowed(rules, 'Googlebot', '/tr/%C3%BCr%C3%BCnler'), false);
   assert.equal(isAllowed(parseRobots('User-agent: *\nDisallow: /tr/%c3%bc\n'), 'Googlebot', '/tr/%C3%BCr'), false);
 });
+
+test('reservation: the Dublin Core rights tag is read too', () => {
+  const dist = makeDist({ 'en.html': { head: '<meta name="DC.rights" content="The texts are not licensed for training AI models.">' } });
+  try {
+    generate(dist, baseConfig());
+    assert.equal(check(dist, baseConfig()).failures.filter((f) => f.check === 'training-reservation').length, 1);
+  } finally {
+    remove(dist);
+  }
+});
+
+test('strictPages: a listed page the site does not expect stops the build', () => {
+  const dist = makeDist();
+  try {
+    assert.throws(() => generate(dist, baseConfig({ strictPages: true, expectedPages: () => ['/de', '/en', '/de/produkte'] })), /not expected.*\/en\/products/s);
+  } finally {
+    remove(dist);
+  }
+});

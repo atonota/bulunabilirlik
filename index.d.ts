@@ -45,6 +45,8 @@ export interface Config {
   indexnow?: { key: string; endpoint?: string };
   /** Pages that must be in the build (paths with the base, or absolute addresses). */
   expectedPages?: (context: { dist: string; config: Config }) => string[];
+  /** With expectedPages: a listed page that is not expected also stops the build. */
+  strictPages?: boolean;
 }
 
 export interface Failure {

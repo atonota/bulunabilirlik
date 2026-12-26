@@ -71,6 +71,8 @@ export default defineConfig({
 
 Site bu dosyalardan birini kendisi yazıyorsa derleme durur. Sitenin kendi kopyasını silin.
 
+`expectedPages` ayarı, derlemede olması gereken sayfaları listeler. Bir sayfa eksikse derleme durur. `strictPages: true` ayarı ters yönü de denetler. Listede olmayan bir sayfa dizine açıksa derleme yine durur.
+
 ## Sayfa ne taşımalı?
 
 Paket sayfanın başındaki bilgileri okur. Her dizine açık sayfa şunları taşır:
