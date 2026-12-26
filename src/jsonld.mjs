@@ -24,6 +24,14 @@ export function offer({ price, priceCurrency, url, availability = 'https://schem
 
 const offers = (list) => (list?.length ? list.map((o) => (o['@type'] === 'Offer' ? o : offer(o))) : undefined);
 
+/** A logo address, or an ImageObject with url (and width and height). */
+function logoOf(logo) {
+  if (!logo) return undefined;
+  if (typeof logo === 'string') return { '@type': 'ImageObject', url: requireAbsolute(logo, 'organization logo') };
+  requireAbsolute(logo.url, 'organization logo');
+  return { '@type': 'ImageObject', ...logo };
+}
+
 /** Organization. sameAs always starts with the GitHub organisation: the public source of the code. */
 export function organization({ id, name, url, github, logo, sameAs = [], ...rest }) {
   if (!name) throw new Error('organization: name is required');
@@ -35,7 +43,7 @@ export function organization({ id, name, url, github, logo, sameAs = [], ...rest
     '@id': id,
     name,
     url,
-    logo: logo ? { '@type': 'ImageObject', url: requireAbsolute(logo, 'organization logo') } : undefined,
+    logo: logoOf(logo),
     sameAs: [github, ...sameAs.filter((s) => s !== github)],
     ...rest,
   });

@@ -3,7 +3,8 @@
 import { isValidKey } from './indexnow-key.mjs';
 
 const DEFAULT_LASTMOD_META = ['DCTERMS.modified', 'article:modified_time', 'og:updated_time', 'last-modified'];
-const DEFAULT_TITLE_FROM = ['og:title', 'h1', 'title'];
+// The visible main heading first: og:title and <title> often carry the site name as a suffix.
+const DEFAULT_TITLE_FROM = ['h1', 'og:title', 'title'];
 
 /** Checks a config and fills in the defaults. Throws with a plain message on a wrong value. */
 export function normalizeConfig(input) {

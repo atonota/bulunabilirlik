@@ -11,6 +11,7 @@ test('organization always links to its GitHub organisation with sameAs', () => {
   assert.equal(o['@id'], ORG.id);
   assert.deepEqual(o.sameAs, ['https://github.com/example', 'https://www.wikidata.org/wiki/Q1']);
   assert.deepEqual(o.logo, { '@type': 'ImageObject', url: ORG.logo });
+  assert.deepEqual(organization({ ...ORG, logo: { url: ORG.logo, width: 512, height: 512 } }).logo, { '@type': 'ImageObject', url: ORG.logo, width: 512, height: 512 });
   assert.throws(() => organization({ ...ORG, github: undefined }), /GitHub/);
   assert.throws(() => organization({ ...ORG, github: 'https://gitlab.com/example' }), /GitHub/);
 });

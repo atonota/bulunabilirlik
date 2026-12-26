@@ -76,7 +76,7 @@ export interface OfferInput {
   [key: string]: unknown;
 }
 export function offer(input: OfferInput): Node;
-export function organization(input: { id?: string; name: string; url?: string; github: string; logo?: string; sameAs?: string[]; [key: string]: unknown }): Node;
+export function organization(input: { id?: string; name: string; url?: string; github: string; logo?: string | { url: string; width?: number; height?: number }; sameAs?: string[]; [key: string]: unknown }): Node;
 export function website(input: { id?: string; url: string; name?: string; inLanguage?: string | string[]; publisher?: Ref; [key: string]: unknown }): Node;
 export function webPage(input: { type?: string; id?: string; url: string; name?: string; description?: string; inLanguage?: string; isPartOf?: Ref; dateModified?: string; datePublished?: string; breadcrumb?: Ref; [key: string]: unknown }): Node;
 export function softwareApplication(input: { type?: string; id?: string; name: string; applicationCategory: string; operatingSystem?: string; description?: string; url?: string; offers?: OfferInput[]; publisher?: Ref; license?: string; [key: string]: unknown }): Node;
