@@ -30,7 +30,8 @@ export function normalizeConfig(input) {
     sitemap: { lastmodMeta: DEFAULT_LASTMOD_META, defaultImage: null, ...(input.sitemap ?? {}) },
     robots: { cleanParams: [], ...(input.robots ?? {}) },
     titleFrom: input.titleFrom ?? DEFAULT_TITLE_FROM,
-    content: { minWords: 120, pages: {}, ...(input.content ?? {}) },
+    // 80 words: a short legal page (an imprint) passes, an empty app shell or a bare heading does not.
+    content: { minWords: 80, pages: {}, ...(input.content ?? {}) },
     consent: input.consent ?? null,
     reservation: { allow: [], ...(input.reservation ?? {}) },
     markdown: { skip: [], ...(input.markdown ?? {}) },

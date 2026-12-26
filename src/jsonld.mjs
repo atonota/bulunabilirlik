@@ -118,5 +118,8 @@ export function howTo({ id, name, description, url, inLanguage, totalTime, steps
 /** Joins nodes into one schema.org graph. */
 export const graph = (...nodes) => ({ '@context': 'https://schema.org', '@graph': nodes.flat().filter(Boolean) });
 
-/** The script tag. "<" is escaped, so no text inside the data can close the tag early. */
-export const jsonLdScript = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+/** The JSON text for a script block. "<" is escaped, so no text inside the data can close the tag early. */
+export const jsonLdJson = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
+
+/** The whole script tag. */
+export const jsonLdScript = (data) => `<script type="application/ld+json">${jsonLdJson(data)}</script>`;

@@ -87,6 +87,7 @@ export function techArticle(input: { id?: string; headline: string; description?
 export function howTo(input: { id?: string; name: string; description?: string; url?: string; inLanguage?: string; totalTime?: string; steps: { name?: string; text: string; url?: string }[]; [key: string]: unknown }): Node;
 export function graph(...nodes: (Node | Node[] | null | undefined | false)[]): { '@context': 'https://schema.org'; '@graph': Node[] };
 export function jsonLdScript(data: unknown): string;
+export function jsonLdJson(data: unknown): string;
 export function isPrice(value: unknown): boolean;
 
 export function canonicalLink(url: string): string;

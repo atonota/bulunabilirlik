@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { organization, website, softwareApplication, product, offer, breadcrumbList, faqPage, techArticle, howTo, graph, jsonLdScript } from '../src/jsonld.mjs';
+import { organization, website, softwareApplication, product, offer, breadcrumbList, faqPage, techArticle, howTo, graph, jsonLdScript, jsonLdJson } from '../src/jsonld.mjs';
 import { validateJsonLd } from '../src/validate-jsonld.mjs';
 
 const ORG = { id: 'https://example.org/#organization', name: 'Example', url: 'https://example.org/', github: 'https://github.com/example', logo: 'https://example.org/logo.png' };
@@ -74,6 +74,7 @@ test('graph and jsonLdScript make one safe script block', () => {
   assert.match(html, /^<script type="application\/ld\+json">/);
   assert.doesNotMatch(html.slice(1, -9), /<\//, 'no closing tag can end the block early');
   assert.deepEqual(JSON.parse(html.replace(/^<script[^>]*>|<\/script>$/g, '')), g);
+  assert.equal(jsonLdJson(g), html.replace(/^<script[^>]*>|<\/script>$/g, ''), 'jsonLdJson is the text inside the tag');
 });
 
 test('every helper output passes the validator', () => {

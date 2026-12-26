@@ -48,6 +48,11 @@ test('crawlers: a missing robots.txt, a Disallow in ai.txt and a noai robots tag
   assert.match(failed(botMeta, 'crawlers').map((f) => f.message).join('\n'), /GPTBot/);
 });
 
+test('crawlers: a bot tag that repeats the noindex of a system page is fine', () => {
+  const result = run({ overrides: { 'de/danke.html': { head: '<meta name="googlebot" content="noindex, follow">' } } });
+  assert.deepEqual(failed(result, 'crawlers'), []);
+});
+
 test('training-reservation: TDMRep reservations fail wherever they appear', () => {
   const tdm = run({ after: (d) => write(d, '.well-known/tdmrep.json', '[{"location":"/*","tdm-reservation":1}]') });
   assert.equal(failed(tdm, 'training-reservation').length, 1);
@@ -72,6 +77,13 @@ test('training-reservation: reservation wording fails in English, German, Turkis
   }
   const txt = run({ after: (d) => write(d, 'humans.txt', 'The site text is not licensed for training AI models.\n') });
   assert.equal(failed(txt, 'training-reservation').length, 1, 'text files are read too');
+});
+
+test('training-reservation: each line of a text file is read on its own, and naming the TDM protocol is fine', () => {
+  const humans = ['/* SITE */', 'Standards: HTML, CSS, llms.txt, W3C TDM Reservation Protocol', 'Licence: code MIT', 'Last update: 2026-12-24'].join('\n');
+  assert.deepEqual(failed(run({ after: (d) => write(d, 'humans.txt', `${humans}\n`) }), 'training-reservation'), []);
+  const bad = `${humans}\nSite text is not licensed for AI training\n`;
+  assert.match(failed(run({ after: (d) => write(d, 'humans.txt', bad) }), 'training-reservation')[0].message, /not licensed for ai training"/);
 });
 
 test('training-reservation: plain talk about training does not fail', () => {

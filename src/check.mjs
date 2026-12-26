@@ -50,7 +50,11 @@ function checkCrawlers(ctx) {
   if (ai !== null && /^\s*Disallow:\s*\S/im.test(ai)) fail('ai.txt', 'ai.txt has a Disallow line. It must allow every use');
   for (const page of all) {
     if (/\bno(image)?ai\b/.test(page.robots)) fail(page.file, `the robots meta tag says "${page.robots}": noai and noimageai block AI use`);
-    for (const m of page.botMetas) if (/\b(noindex|none|noai|noimageai|nofollow)\b/i.test(m.content)) fail(page.file, `<meta name="${m.name}" content="${m.content}"> blocks the ${m.name} crawler`);
+    // A bot tag may repeat the page's own noindex (system pages); it may not block one bot alone.
+    for (const m of page.botMetas) {
+      const blocks = /\b(noai|noimageai)\b/i.test(m.content) || (!page.noindex && /\b(noindex|none|nofollow)\b/i.test(m.content));
+      if (blocks) fail(page.file, `<meta name="${m.name}" content="${m.content}"> blocks the ${m.name} crawler`);
+    }
   }
   const headers = read(dist, '_headers');
   if (headers && /x-robots-tag:[^\n]*\b(noai|noimageai|noindex|none)\b/i.test(headers)) fail('_headers', 'an X-Robots-Tag header blocks crawlers');

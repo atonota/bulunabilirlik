@@ -15,7 +15,17 @@ const RULES = [
   { lang: 'ru', name: 'оговорка об анализе данных', all: [/анализ\w* текст\w* и данн|интеллектуальн\w* анализ/, /запрещ|оговор|сохраня/] },
 ];
 
-const sentences = (text) => text.toLowerCase().replace(/\s+/g, ' ').split(/(?<=[.!?;])\s+|\s+\.\s+|\n/).map((s) => s.trim()).filter(Boolean);
+// Lines first (text files list one fact per line), then sentences inside each line.
+const sentences = (text) =>
+  String(text)
+    .toLowerCase()
+    .split(/\r?\n/)
+    .flatMap((line) => line.replace(/\s+/g, ' ').split(/(?<=[.!?;])\s+|\s+\.\s+/))
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+// Names of standards are not reservations: "W3C TDM Reservation Protocol" in a list of standards.
+const NAMES = /\b(w3c )?tdm reservation protocol\b|\btdmrep\b/g;
 
 /** Reservation sentences found in a text: [{ rule, lang, sentence }]. */
 export function findReservations(text, { allow = [] } = {}) {
@@ -23,7 +33,8 @@ export function findReservations(text, { allow = [] } = {}) {
   const hits = [];
   for (const sentence of sentences(text)) {
     if (allowed.some((a) => a.test(sentence))) continue;
-    const rule = RULES.find((r) => r.all.every((re) => re.test(sentence)));
+    const plain = sentence.replace(NAMES, ' ');
+    const rule = RULES.find((r) => r.all.every((re) => re.test(plain)));
     if (rule) hits.push({ rule: rule.name, lang: rule.lang, sentence: sentence.slice(0, 200) });
   }
   return hits;
