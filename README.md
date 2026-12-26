@@ -14,7 +14,7 @@ Lisans MIT'dir.
 Paket her şeyi derlenmiş sayfalardan üretir. Tek kaynak sayfaların kendisidir.
 
 - `robots.txt` dosyası bütün botlara izin verir. Arama botları, yapay zekâ arama botları ve model eğitimi botları siteyi okur.
-- `ai.txt` dosyası her kullanıma izin verir.
+- `ai.txt` dosyası her kullanıma izin verir. `ai.notes` ayarı sitenin neyi verebildiğini yazar. Örneğin hazır fotoğraflar kendi lisansını korur.
 - `llms.txt` dosyası bütün sayfaları dile göre listeler. Biçim [llmstxt.org](https://llmstxt.org) önerisine uyar.
 - `llms-full.txt` dosyası bütün sayfaların metnini taşır.
 - Her sayfanın düz Markdown kopyası vardır. Kopya, sayfanın adresine `.md` eklenerek açılır. Sayfa bu kopyaya `<link rel="alternate" type="text/markdown">` ile bağlanır.

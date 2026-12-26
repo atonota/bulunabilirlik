@@ -29,6 +29,7 @@ export function normalizeConfig(input) {
     llms: { summary: '', details: [], optional: [], ...(input.llms ?? {}) },
     sitemap: { lastmodMeta: DEFAULT_LASTMOD_META, defaultImage: null, ...(input.sitemap ?? {}) },
     robots: { cleanParams: [], ...(input.robots ?? {}) },
+    ai: { notes: [], ...(input.ai ?? {}) },
     titleFrom: input.titleFrom ?? DEFAULT_TITLE_FROM,
     // 80 words: a short legal page (an imprint) passes, an empty app shell or a bare heading does not.
     content: { minWords: 80, pages: {}, ...(input.content ?? {}) },

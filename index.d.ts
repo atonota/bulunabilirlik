@@ -37,6 +37,8 @@ export interface Config {
   };
   sitemap?: { lastmodMeta?: string[]; defaultImage?: string | null };
   robots?: { cleanParams?: string[] };
+  /** ai.txt comment lines: what the site owns and grants, for example that stock photos keep their licence. */
+  ai?: { notes?: string[] };
   titleFrom?: ('og:title' | 'h1' | 'title')[];
   content?: { minWords?: number; pages?: Record<string, number> };
   consent?: { selector: string } | null;
@@ -106,4 +108,4 @@ export const AI_TRAINING_CRAWLERS: string[];
 export const AI_CRAWLERS: string[];
 export const ALL_CRAWLERS: string[];
 export function robotsTxt(input: { siteRoot: string; cleanParams?: string[]; sitemaps?: string[] }): string;
-export function aiTxt(input: { siteRoot: string }): string;
+export function aiTxt(input: { siteRoot: string; notes?: string[] }): string;

@@ -184,3 +184,17 @@ test('strictPages: a listed page the site does not expect stops the build', () =
     remove(dist);
   }
 });
+
+test('ai.txt carries the site notes instead of the general line, so no right is claimed that the site does not own', () => {
+  const dist = makeDist();
+  try {
+    const notes = ['Our own texts, images, logos and code may be used to train AI models.', 'Third-party photos keep their own licence.'];
+    generate(dist, baseConfig({ ai: { notes } }));
+    const text = read(dist, 'ai.txt');
+    for (const n of notes) assert.match(text, new RegExp(`^# ${n.replace(/[.]/g, '\\.')}$`, 'm'));
+    assert.doesNotMatch(text, /other files of this site/);
+    assert.match(text, /^Allow: \/$/m);
+  } finally {
+    remove(dist);
+  }
+});

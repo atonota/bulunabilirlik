@@ -109,7 +109,7 @@ export const tdmrepJson = () => `${JSON.stringify([{ location: '/*', 'tdm-reserv
 export function machineFiles(pages, config) {
   const files = {
     'robots.txt': robotsTxt({ siteRoot: config.siteRoot, cleanParams: config.robots.cleanParams }),
-    'ai.txt': aiTxt({ siteRoot: config.siteRoot }),
+    'ai.txt': aiTxt({ siteRoot: config.siteRoot, notes: config.ai.notes }),
     'sitemap.xml': sitemapXml(pages, config),
     'sitemap.txt': `${pages.map((p) => p.url).join('\n')}\n`,
     'llms.txt': llmsTxt(pages, config),

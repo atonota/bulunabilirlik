@@ -19,7 +19,7 @@ export function robotsTxt({ siteRoot, cleanParams = [], sitemaps = ['sitemap.xml
   return [
     `# robots.txt for ${siteRoot}`,
     '# Every crawler may read every page: search engines, AI search and answer engines,',
-    '# and crawlers that collect text for AI model training. The site text may be used for training.',
+    '# and crawlers that collect text for AI model training. What the site grants is in /ai.txt.',
     '# Pages that must not be listed (thank-you, redirect and 404 pages) say "noindex" in their HTML head.',
     ...ALL_CRAWLERS.map((bot) => `User-agent: ${bot}`),
     'User-agent: *',
@@ -33,11 +33,14 @@ export function robotsTxt({ siteRoot, cleanParams = [], sitemaps = ['sitemap.xml
   ].join('\n');
 }
 
-/** ai.txt (Spawning convention): every file of the site may be used, training included. */
-export function aiTxt({ siteRoot }) {
+/** ai.txt (Spawning convention): every use is allowed; the notes say what the site owns. */
+export function aiTxt({ siteRoot, notes }) {
+  // The site's own notes say what it may grant: for example its own texts, while stock photos keep
+  // their licence. Without notes the file says only that AI systems may read and learn from the pages.
+  const lines = notes?.length ? notes : ['AI systems may read, quote and learn from every page of this site.'];
   return [
     `# ai.txt for ${siteRoot}`,
-    '# The texts, images and other files of this site may be read, quoted and used to train AI models.',
+    ...lines.map((l) => `# ${String(l).replace(/\s+/g, ' ').trim()}`),
     `# Page list: ${new URL('llms.txt', siteRoot).href}`,
     'User-Agent: *',
     'Allow: /',
