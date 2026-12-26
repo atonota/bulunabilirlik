@@ -21,6 +21,8 @@ test('reservation: privacy sentences and permissions are not reservations', () =
     'No customer data is used for model training.',
     'Nothing here is reserved: AI models may train on every page.',
     'Our tdmrep.json sets tdm-reservation to 0.',
+    'No text and data mining reservation applies: /.well-known/tdmrep.json',
+    'Es gilt kein Vorbehalt für Text- und Data-Mining.',
     'Ihre Daten werden nicht zum Training von KI-Modellen verwendet.',
     'Die Texte dürfen ohne Vorbehalt für das Training von KI-Modellen genutzt werden.',
     'Şirket, eğitim modelini değiştirme hakkını saklı tutar.',

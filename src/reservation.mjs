@@ -21,7 +21,7 @@ const RULES = [
 const EXEMPT = [
   /\bwe\b[^.]{0,20}\b(do not|don't|never)\b[^.]{0,10}\b(use|share|sell|send)\b/,
   /\b(your|customer|customers'|user|users'|personal|client)\b[^.]{0,20}\bdata\b/,
-  /\bno reservation|\bnothing\b[^.]{0,20}\bis reserved|\bnot reserved\b|tdm-reservation[^.]{0,10}\b0\b/,
+  /\bno\b[^.]{0,40}\breservation\b|\bnothing\b[^.]{0,20}\bis reserved|\bnot reserved\b|tdm-reservation[^.]{0,10}\b0\b/,
   /\bihre daten\b|kundendaten|nutzerdaten|personenbezogen|ohne vorbehalt|kein\w* vorbehalt/,
   /verileriniz|kişisel veri|müşteri veri|kullanici veri/,
 ];
