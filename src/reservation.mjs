@@ -22,18 +22,22 @@ const EXEMPT = [
   /\bwe\b[^.]{0,20}\b(do not|don't|never)\b[^.]{0,10}\b(use|share|sell|send)\b/,
   /\b(your|customer|customers'|user|users'|personal|client)\b[^.]{0,20}\bdata\b/,
   /\bno\b[^.]{0,40}\breservation\b|\bnothing\b[^.]{0,20}\bis reserved|\bnot reserved\b|tdm-reservation[^.]{0,10}\b0\b/,
-  /\bihre daten\b|kundendaten|nutzerdaten|personenbezogen|ohne vorbehalt|kein\w* vorbehalt/,
+  /\bihre daten\b|kundendaten|nutzerdaten|personenbezogen|ohne vorbehalt|kein\w* vorbehalt|vorbehalt\b.*\b(erklären|machen|treffen|erheben)\w* wir nicht\b|wir (erklären|machen) keinen vorbehalt/,
   /verileriniz|kişisel veri|müşteri veri|kullanici veri/,
 ];
 
 /** Lower case that also matches Turkish capitals: "EĞİTİM" and "eğitim", "KULLANILAMAZ" and "kullanılamaz". */
 const fold = (s) => s.toLowerCase().replace(/\u0307/g, '').replace(/ı/g, 'i');
 
+// A sentence ends at . ! ? or ; followed by a space, but not after a common abbreviation
+// ("e.g.", "z. B.", "Abs.", "Art.", "Nr.", "bzw.", "vgl.", "etc."), nor inside "§ 44b Abs. 3".
+const SPLIT = /(?<!(?:^|[\s(])(?:e\.g|i\.e|z\. ?b|u\. ?a|abs|art|nr|bzw|vgl|etc|ca|no|vs|ggf|inkl|zb|örn|vb|bkz|ст|т\. ?е|т\. ?д|п)\.)(?<=[.!?;])\s+|\s+\.\s+/i;
+
 // Lines first (text files list one fact per line), then sentences inside each line.
 const sentences = (text) =>
   String(text)
     .split(/\r?\n/)
-    .flatMap((line) => line.replace(/\s+/g, ' ').split(/(?<=[.!?;])\s+|\s+\.\s+/))
+    .flatMap((line) => line.replace(/\s+/g, ' ').split(SPLIT))
     .map((s) => s.trim())
     .filter(Boolean);
 

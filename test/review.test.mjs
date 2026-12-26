@@ -23,6 +23,8 @@ test('reservation: privacy sentences and permissions are not reservations', () =
     'Our tdmrep.json sets tdm-reservation to 0.',
     'No text and data mining reservation applies: /.well-known/tdmrep.json',
     'Es gilt kein Vorbehalt für Text- und Data-Mining.',
+    'Einen Vorbehalt für Text und Data Mining nach § 44b Abs. 3 UrhG erklären wir nicht.',
+    'We make no text and data mining reservation under § 44b(3) of the German Copyright Act.',
     'Ihre Daten werden nicht zum Training von KI-Modellen verwendet.',
     'Die Texte dürfen ohne Vorbehalt für das Training von KI-Modellen genutzt werden.',
     'Şirket, eğitim modelini değiştirme hakkını saklı tutar.',
@@ -32,6 +34,11 @@ test('reservation: privacy sentences and permissions are not reservations', () =
 
 test('reservation: a first-person ban on training is still a reservation', () => {
   assert.equal(findReservations('We do not permit the use of our texts for training AI models.').length, 1);
+});
+
+test('reservation: abbreviations do not split a sentence', () => {
+  assert.equal(findReservations('The texts may not be used, e.g. to train AI models.').length, 1);
+  assert.equal(findReservations('Wir behalten uns Text- und Data-Mining nach § 44b Abs. 3 UrhG vor.').length, 1);
 });
 
 test('reservation: Turkish in capitals and an allow rule in any case', () => {

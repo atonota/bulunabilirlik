@@ -1,6 +1,6 @@
 {
   "name": "bulunabilirlik",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Discoverability for static Astro sites: robots.txt, ai.txt, llms.txt, Markdown twins, sitemap with hreflang, JSON-LD helpers, IndexNow and a build check.",
   "type": "module",
   "license": "MIT",
