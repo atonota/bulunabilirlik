@@ -31,7 +31,12 @@ export function htmlFiles(dist) {
 
 /** Reads every built page. */
 export function readPages(dist, config) {
-  return htmlFiles(dist).map((file) => readPage(readFileSync(join(dist, file), 'utf8'), file, config));
+  const pages = htmlFiles(dist).map((file) => readPage(readFileSync(join(dist, file), 'utf8'), file, config));
+  // While indexing is off (config.indexing false), every page says noindex. The real pages are still
+  // listed, so the sitemap and llms.txt are ready the day the switch turns on: a page with its own
+  // canonical counts, a redirect, a thank-you page or a 404 without one does not.
+  if (!config.indexing) for (const p of pages) p.listable = p.complete && !p.redirect && p.canonicals.length === 1 && p.canonicals[0] === p.url;
+  return pages;
 }
 
 function localeOf(page, config) {

@@ -198,3 +198,17 @@ test('ai.txt carries the site notes instead of the general line, so no right is 
     remove(dist);
   }
 });
+
+test('indexing off: every page says noindex, yet the sitemap and llms.txt still list the real pages', () => {
+  const off = { robots: 'noindex, nofollow' };
+  const dist = makeDist({ 'de.html': off, 'en.html': off, 'de/produkte.html': off, 'en/products.html': off });
+  try {
+    const config = baseConfig({ indexing: false, expectedPages: () => ['/de', '/en', '/de/produkte', '/en/products'] });
+    const result = generate(dist, config);
+    assert.equal(result.pages.length, 4);
+    assert.doesNotMatch(read(dist, 'sitemap.xml'), /danke/, 'a page without its own canonical stays out');
+    assert.deepEqual(check(dist, config).failures, []);
+  } finally {
+    remove(dist);
+  }
+});

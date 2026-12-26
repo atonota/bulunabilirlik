@@ -117,6 +117,8 @@ npx bulunabilirlik indexnow
 
 Komut önce canlı anahtar dosyasını bekler. Sonra canlı site haritasındaki adresleri IndexNow'a gönderir. `indexing: false` ise komut hiçbir şey göndermez.
 
+`indexing: false` iken sayfalar `noindex` taşır. Paket gerçek sayfaları yine site haritasına ve `llms.txt` dosyasına yazar. Gerçek sayfa, kendi adresini `canonical` olarak gösteren sayfadır.
+
 ## Testler
 
 ```bash
