@@ -1,0 +1,72 @@
+{
+  "name": "bulunabilirlik",
+  "version": "0.1.0",
+  "description": "Discoverability for static Astro sites: robots.txt, ai.txt, llms.txt, Markdown twins, sitemap with hreflang, JSON-LD helpers, IndexNow and a build check.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./jsonld": {
+      "types": "./index.d.ts",
+      "default": "./src/jsonld.mjs"
+    },
+    "./head": {
+      "types": "./index.d.ts",
+      "default": "./src/head.mjs"
+    },
+    "./crawlers": {
+      "types": "./index.d.ts",
+      "default": "./src/crawlers.mjs"
+    },
+    "./check": {
+      "types": "./index.d.ts",
+      "default": "./src/check.mjs"
+    },
+    "./generate": {
+      "types": "./index.d.ts",
+      "default": "./src/generate.mjs"
+    },
+    "./indexnow": {
+      "types": "./index.d.ts",
+      "default": "./src/indexnow.mjs"
+    }
+  },
+  "types": "./index.d.ts",
+  "bin": {
+    "bulunabilirlik": "bin/bulunabilirlik.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "parse5": "^8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atonota/bulunabilirlik.git"
+  },
+  "homepage": "https://github.com/atonota/bulunabilirlik#readme",
+  "keywords": [
+    "astro",
+    "astro-integration",
+    "seo",
+    "llms.txt",
+    "sitemap",
+    "hreflang",
+    "json-ld",
+    "indexnow"
+  ]
+}
