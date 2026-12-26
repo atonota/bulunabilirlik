@@ -61,6 +61,11 @@ test('the Astro integration runs generate after the build', async () => {
   }
 });
 
+test('the package entry exports the wording check', async () => {
+  const { findReservations } = await import('../src/index.mjs');
+  assert.equal(findReservations('The texts may not be used to train AI models.').length, 1);
+});
+
 test('the Astro integration checks site and base against the Astro config', () => {
   const integration = bulunabilirlik(baseConfig());
   assert.throws(() => integration.hooks['astro:config:done']({ config: { site: 'https://other.org', base: '/' } }), /site/);

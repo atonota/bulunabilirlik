@@ -70,6 +70,7 @@ export function parseRobots(text: string): { agents: string[]; rules: { allow: b
 export function isAllowed(groups: ReturnType<typeof parseRobots>, userAgent: string, path: string): boolean;
 export function submitIndexNow(config: Config, options?: { dryRun?: boolean; fetch?: typeof fetch; log?: (message: string) => void; retries?: number; wait?: number }): Promise<{ status?: number; count: number; skipped?: string }>;
 export function validateJsonLd(data: unknown): string[];
+export function findReservations(text: string, options?: { allow?: (string | RegExp)[] }): { rule: string; lang: string; sentence: string }[];
 
 type Node = Record<string, unknown>;
 type Ref = string | { '@id': string };
