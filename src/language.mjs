@@ -207,5 +207,11 @@ export function startLanguageChoice() {
   // First in the page: once the window is gone, the Tab key goes on from here, at the top of the page.
   document.body.prepend(dialog);
   dialog.showModal();
+  const focusChoice = () => {
+    if (dialog.open && !dialog.contains(document.activeElement)) selected.focus();
+  };
   selected.focus();
+  // With a section mark in the address the browser goes to that section while the page loads and takes the
+  // focus out of the window. It comes back once the page has loaded.
+  if (location.hash && document.readyState !== 'complete') addEventListener('load', () => requestAnimationFrame(focusChoice), { once: true });
 }
