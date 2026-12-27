@@ -177,8 +177,9 @@ export function startLanguageChoice() {
     event.preventDefault();
     const choice = dialog.querySelector('input[name="language"]:checked');
     answer = choice.value;
-    // The query goes along: it can carry the subject of a contact form, for example.
-    if (answer !== pageLocale) target = choice.dataset.href + location.search;
+    // The query and the section mark go along: they carry the subject of a contact form or the place
+    // on the page, for example. A mark the other page does not know changes nothing.
+    if (answer !== pageLocale) target = choice.dataset.href + location.search + location.hash;
     dialog.close();
   });
   dialog.addEventListener('click', (event) => {
