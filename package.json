@@ -35,6 +35,10 @@
     "./indexnow": {
       "types": "./index.d.ts",
       "default": "./src/indexnow.mjs"
+    },
+    "./language": {
+      "types": "./index.d.ts",
+      "default": "./src/language.mjs"
     }
   },
   "types": "./index.d.ts",
