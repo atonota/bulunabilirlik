@@ -124,6 +124,32 @@ Komut önce canlı anahtar dosyasını bekler. Sonra canlı site haritasındaki 
 
 `indexing: false` iken sayfalar `noindex` taşır. Paket gerçek sayfaları yine site haritasına ve `llms.txt` dosyasına yazar. Gerçek sayfa, kendi adresini `canonical` olarak gösteren sayfadır.
 
+## Dil seçimi
+
+Bu bölüm birden çok dili olan siteler içindir. Site bir dil tahmin eder ve küçük bir pencerede sorar. Site dili kendiliğinden değiştirmez. Dili yalnız ziyaretçi değiştirir.
+
+Kod tahmini şu sırayla yapar:
+
+1. Ziyaretçinin eski seçimine bakar. Eski seçim varsa pencere açılmaz.
+2. Ziyaretçinin öteki sitelerimizden gelip gelmediğine bakar. Oradan geldiyse açılan sayfanın dili korunur.
+3. Tarayıcının dil listesine sırayla bakar. Yakın dil de sayılır. Örneğin `de-AT` Almanca olur.
+4. Saat dilimine bakar. Örneğin `Europe/Istanbul` Türkçe olur.
+5. Hiçbir işaret yoksa sitenin varsayılan dilini seçer.
+
+Tarayıcı, önceki sitenin çoğu zaman yalnız alan adını verir. Bu yüzden önceki sayfanın dili oradan okunamaz. Siteler arası bağlantı doğrudan doğru dile gitmelidir. Bu bağlantıyı `familyLink()` yazar.
+
+Paket davranışı verir. Pencerenin görünümünü ve metnini site yazar. Kurulum şöyledir:
+
+1. Kök sayfaya `rootScript()` çıktısını koyun. Betik, `meta refresh` etiketinden önce gelmelidir.
+2. Sayfaya `<template data-language-choice>` öğesini koyun. İçine her dil için bir `<dialog>` yazın.
+3. `<html>` öğesine `data-language-wait` ekleyin. Çerez bandı bu işaret kalkana kadar beklemelidir.
+4. Tarayıcı betiğinde `startLanguageChoice()` işlevini çağırın.
+5. Çerez bandını `languagesettled` olayından sonra açın.
+
+Öğelerin ayrıntısı `src/language.mjs` dosyasında yazılıdır.
+
+Seçim yalnız ziyaretçinin cihazında kalır. Kaydın adı `site-language` olur. Kod hiçbir yere istek göndermez. JavaScript kapalıysa pencere hiç görünmez ve sayfa aynı kalır.
+
 ## Testler
 
 ```bash
