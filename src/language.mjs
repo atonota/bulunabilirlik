@@ -115,7 +115,10 @@ export function rootScript({ homes, defaultLocale }) {
  *   per published language. Each dialog holds a <form> with radio buttons (name "language", value = locale
  *   code, data-href = address of this page in that language) and one or more [data-language-close] buttons;
  * - [data-language-links] around the site's own language menu, whose links carry hreflang.
- * The template keeps the window out of the page for crawlers and for visitors without JavaScript.
+ * The template keeps the window out of the HTML that crawlers fetch and away from visitors without
+ * JavaScript. A crawler that runs scripts may see the window; the page content, canonical and hreflang stay
+ * the same. Wrap the window's content in <div data-nosnippet>: search engines read that attribute on
+ * div, span and section only.
  */
 export function startLanguageChoice() {
   const root = document.documentElement;
@@ -123,6 +126,13 @@ export function startLanguageChoice() {
     if (!root.hasAttribute(WAIT_ATTRIBUTE)) return;
     root.removeAttribute(WAIT_ATTRIBUTE);
     document.dispatchEvent(new CustomEvent(SETTLED_EVENT));
+  };
+  const read = () => {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null; // Blocked storage counts as "no answer yet".
+    }
   };
   const save = (value) => {
     try {
@@ -143,12 +153,7 @@ export function startLanguageChoice() {
   const { pageLocale, defaultLocale, base } = template.dataset;
   const dialogs = Array.from(template.content.querySelectorAll('dialog'));
   const locales = dialogs.map((dialog) => dialog.lang);
-  let stored = null;
-  try {
-    stored = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    // Blocked storage counts as "no answer yet".
-  }
+  const stored = read();
   const entry = entryOf({ referrer: document.referrer, origin: location.origin, base, hash: location.hash });
   if (location.hash === WAIT_HASH) history.replaceState(history.state, '', location.pathname + location.search);
   const { open, guess } = decide({
@@ -180,17 +185,22 @@ export function startLanguageChoice() {
   });
   // Every way out ends here: the confirm button, the close button and Escape.
   dialog.addEventListener('close', async () => {
-    save(answer);
+    // Closing the window here does not undo a language chosen meanwhile in another tab.
+    if (answer !== CLOSED || !locales.includes(read())) save(answer);
     if (target) {
       // The cookie question then comes on the next page. If the visitor returns to this one, it comes here.
-      addEventListener('pageshow', (event) => event.persisted && settle());
+      addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        dialog.remove();
+        settle();
+      });
       location.assign(target);
-      return;
     }
-    // The cookie banner waits until the window has left the screen.
+    // The cookie banner waits until the window has left the screen. The window never stays in the page:
+    // styles that look for it (a scrim, for example) would still apply when the visitor comes back.
     await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
     dialog.remove();
-    settle();
+    if (!target) settle();
   });
   document.body.append(dialog);
   dialog.showModal();
