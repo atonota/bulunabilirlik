@@ -177,7 +177,8 @@ export function startLanguageChoice() {
     event.preventDefault();
     const choice = dialog.querySelector('input[name="language"]:checked');
     answer = choice.value;
-    if (answer !== pageLocale) target = choice.dataset.href;
+    // The query goes along: it can carry the subject of a contact form, for example.
+    if (answer !== pageLocale) target = choice.dataset.href + location.search;
     dialog.close();
   });
   dialog.addEventListener('click', (event) => {
@@ -202,7 +203,8 @@ export function startLanguageChoice() {
     dialog.remove();
     if (!target) settle();
   });
-  document.body.append(dialog);
+  // First in the page: once the window is gone, the Tab key goes on from here, at the top of the page.
+  document.body.prepend(dialog);
   dialog.showModal();
   selected.focus();
 }
